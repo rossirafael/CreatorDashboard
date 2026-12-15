@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Campaign results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121418,#ebebeb);--mute:light-dark(#5b6068,#a5abb2);--line:light-dark(#dcdcdc,#2a3038);--card:light-dark(#ebebeb,#1a1f26);--silver:light-dark(#c0c0c0,#39414b);--acc:light-dark(#ff6700,#ff7a24);--blue:light-dark(#004e98,#3a6ea5);--blue2:light-dark(#3a6ea5,#6f9ccc)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-weight:800;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select{font:inherit}
+button{font-weight:700;min-height:40px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+select{font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:inherit}
+select option{color:#000}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+a{color:var(--blue2);font-weight:700}
+.mute{color:var(--mute)}.small{font-size:14px}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* header */
+#top{background:var(--card)}
+#top h1{font-size:clamp(32px,5vw,52px)}
+.kicker{font-weight:700;font-size:15px;opacity:.8;margin-bottom:10px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
+.tabs{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.tabs button{border:0;border-radius:0;min-height:44px;padding:0 18px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs button[data-t=boosted][aria-pressed=true]{background:var(--blue);color:#fff}
+.ctrl label{font-weight:700;font-size:14px;margin-right:8px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px;margin-top:28px}
+.fig b{display:block;font-size:clamp(30px,4.4vw,48px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;font-weight:500}
+.erw{display:inline-flex;flex-direction:column;gap:5px;vertical-align:top}
+.seg{display:flex;width:0;min-width:100%;border:1.5px solid currentColor;border-radius:7px;overflow:hidden}
+.seg button{flex:1 1 0;min-width:0;min-height:26px;padding:0 4px;font-size:12px;line-height:1;border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* badges */
+.pf{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:800;vertical-align:2px;margin-right:6px}
+.pf.ig{background:var(--blue2);color:#fff}.pf.tt{background:var(--ink);color:var(--bg)}
+.bst{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:800;background:var(--blue);color:#fff;vertical-align:2px;margin-right:6px}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+/* bars */
+.bar{display:grid;grid-template-columns:minmax(90px,200px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bar .t{height:26px;background:var(--card);border-radius:6px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--acc)}
+.bar .h{font-weight:700;overflow-wrap:anywhere}.bar .n{font-size:14px;text-align:end;white-space:nowrap}
+.list{border-top:2px solid var(--ink)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar .n{grid-column:1/-1;text-align:start}}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 40px}
+.ch{margin:0 0 22px}.ch h4{font-size:16px;margin-bottom:6px}
+.hb{display:grid;grid-template-columns:minmax(64px,150px) minmax(0,1fr) 62px;gap:10px;align-items:center;padding:4px 6px;border-radius:6px}
+.hb:hover,.hb:focus{background:var(--card);outline:none}
+.hb .t{height:14px;background:var(--card);border-radius:4px;overflow:hidden}.hb:hover .t,.hb:focus .t{background:var(--bg)}
+.hb .t i{display:block;height:100%;background:var(--acc)}
+.hb .v{text-align:end;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700}
+.cap{font-size:13px;color:var(--mute);min-height:1.5em;margin-top:4px}
+.lc svg{width:100%;height:220px;display:block;touch-action:pan-y;overflow:visible}
+.approx{font-size:12px;color:var(--mute)}
+/* table */
+table{width:100%;border-collapse:collapse}
+th{text-align:start;font-size:13px;font-weight:700;color:var(--mute);padding:8px;border-bottom:2px solid var(--ink)}
+td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:end;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}tr.row:hover{background:var(--card)}
+tr.row td:first-child::before{content:"▸";display:inline-block;width:1.1em;color:var(--mute)}
+tr.row[aria-expanded=true] td:first-child::before{content:"▾"}
+tr.det>td{background:var(--card);padding:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.tile{background:var(--bg);border-radius:12px;padding:10px 12px}
+.tile span{display:block;font-size:13px;font-weight:700}.tile b{display:block;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr.row{display:grid;padding-block:10px}.stack tr.row td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack tr.row td::before{float:inline-start;width:7.5em;margin-inline-start:-8em}.stack tr.row td[data-l]::before{content:attr(data-l)}.stack tr.row td.num{text-align:start}}
+footer{border-top:1px solid var(--line)}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header id="top" class="band">
+  <div class="wrap">
+    <div class="kicker" id="updated">Campaign results</div>
+    <h1 id="cname">Campaign results</h1>
+    <div class="ctrl">
+      <div class="tabs" id="tabs" role="group" aria-label="Post type"><button type="button" data-t="organic" aria-pressed="true">Organic</button><button type="button" data-t="boosted" aria-pressed="false">Boosted</button></div>
+      <div><label for="cp">Checkpoint</label><select id="cp"></select></div>
+    </div>
+    <div class="figs">
+      <div class="fig"><b id="f_n">–</b><span id="f_nl">posts</span></div>
+      <div class="fig"><b id="f_v">–</b><span>views</span></div>
+      <div class="fig"><b id="f_r">–</b><span>reach</span></div>
+      <div class="fig"><b id="f_e">–</b><span>total interactions</span></div>
+      <div class="fig"><b id="f_er">–</b><div class="erw"><span>engagement rate</span><div class="seg" role="group" aria-label="Engagement rate based on"><button type="button" data-b="views" title="Engagement rate of views">views</button><button type="button" data-b="reach" title="Engagement rate of reach">reach</button></div></div></div>
+      <div class="fig"><b id="f_w">–</b><span>total watch time</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band" id="loadbox" hidden>
+    <div class="wrap">
+      <h2>No data loaded</h2>
+      <p id="loadmsg" class="mute"></p>
+      <p><label for="pick" style="font-weight:700">Open a data.json file:</label> <input type="file" id="pick" accept="application/json,.json"></p>
+    </div>
+  </section>
+
+  <section class="band" id="s_cre" hidden>
+    <div class="wrap"><h2>Views by creator</h2><div class="list" id="bars"></div></div>
+  </section>
+
+  <section class="band" id="s_aud" hidden style="background:var(--card)">
+    <div class="wrap"><h2>Who the campaign reached</h2><p class="small mute" id="audnote"></p><div class="cgrid" id="audgrid"></div></div>
+  </section>
+
+  <section class="band" id="s_posts" hidden>
+    <div class="wrap">
+      <h2>Posts</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Creator</th><th>Checkpoint</th><th class="num">Views</th><th class="num">Reach</th><th class="num">Interactions</th><th class="num">ER</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div id="empty" class="empty" hidden>No posts here for this checkpoint yet.</div>
+    </div>
+  </section>
+</main>
+
+<footer class="band"><div class="wrap small mute">Numbers come from each creator's own Instagram and TikTok insights, shared as screenshots and checked by the campaign team. Some figures are rounded on the platforms themselves (for example 2.7M). Line charts are traced from screenshots and are approximate.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isFinite(n)?n:null};
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString();
+const pc=n=>n==null||!Number.isFinite(n)?'–':(n*100).toFixed(1)+'%';
+const nl=s=>String(s||'').toLowerCase().replace(/[^a-z0-9%]+/g,' ').trim();
+const href=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+function dur(v){v=Math.round(+v/60)*60;const d=Math.floor(v/86400),h=Math.floor(v%86400/3600),m=Math.round(v%3600/60);return [d?d+'d':'',h?h+'h':'',m||(!d&&!h)?m+'m':''].filter(Boolean).join(' ')}
+const vfmt=(v,u)=>v==null?'–':u==='%'||u==='percent'?(+v).toFixed(1).replace(/\.0$/,'')+'%':u==='s'||u==='seconds'?(v>=3600?dur(v):v>=60?Math.floor(v/60)+'m '+Math.round(v%60)+'s':(+v).toFixed(v<10?1:0).replace(/\.0$/,'')+'s'):fmt(v);
+const sum=(arr,f)=>{let s=0,a=false;for(const x of arr){const v=f(x);if(v!=null){s+=v;a=true}}return a?s:null};
+// labels and units for every metric the inbox can export
+const U={views:'n',reach:'n',likes:'n',comments:'n',shares:'n',saves:'n',reposts:'n',profile_visits:'n',follows:'n',link_clicks:'n',replies:'n',avg_watch_s:'s',total_watch_s:'s',full_watch_pct:'%',skip_rate:'%',like_rate:'%',share_rate:'%',save_rate:'%',repost_rate:'%',avg_watch_pct:'%',dropoff_s:'s',video_s:'s'};
+const LAB={views:'Views',reach:'Reach',likes:'Likes',comments:'Comments',shares:'Shares',saves:'Saves',reposts:'Reposts',profile_visits:'Profile visits',follows:'Follows',link_clicks:'Link taps',replies:'Story replies',avg_watch_s:'Avg watch time',total_watch_s:'Total watch time',full_watch_pct:'Watched full video',skip_rate:'Skip rate',like_rate:'Like rate',share_rate:'Share rate',save_rate:'Save rate',repost_rate:'Repost rate',avg_watch_pct:'Avg watch percentage',dropoff_s:'Most viewers left at',video_s:'Video length'};
+const PF={instagram:{name:'Instagram',cls:'ig',ab:'IG',lab:{reach:'Viewers',link_clicks:'Bio link clicks'}},tiktok:{name:'TikTok',cls:'tt',ab:'TT',lab:{views:'Video views',reach:'Reached audience',saves:'Favorites',follows:'New followers',profile_visits:'Profile views'}}};
+const lab=(p,k)=>PF[p]?.lab[k]||LAB[k]||k;
+const badge=p=>PF[p]?`<span class="pf ${PF[p].cls}" title="${PF[p].name}">${PF[p].ab}</span>`:'';
+const AUD=[['Followers vs non-followers',/(who viewed|follower)/],['Age',/\bage\b/],['Gender',/gender/],['Country',/(countr|location)/],['City',/cit(y|ies)/],['Sources of views',/(source|traffic)/]];
+const eng=m=>m?sum(['likes','comments','shares','saves','reposts'],k=>num(m[k])):null;
+
+let D=null,tab='organic',base='reach',open=new Set();
+const baseOf=m=>num(m?.[base]);
+const er=m=>{const e=eng(m),b=baseOf(m);return e!=null&&b?e/b:null};
+const cpName=id=>(D.checkpoints||[]).find(c=>c.id===id)?.name||id||'–';
+const cpShort=id=>(D.checkpoints||[]).find(c=>c.id===id)?.short||id||'–';
+
+async function load(){
+  try{const r=await fetch('data.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);start(await r.json())}
+  catch(e){$('#loadbox').hidden=false;$('#loadmsg').textContent=location.protocol==='file:'?'Opened straight from your computer, the page can\'t load data.json by itself. Pick the file below, or view it on its hosted address.':'There is no data.json next to this page yet. Download it from the creator report inbox and upload it beside index.html.'}
+}
+$('#pick').onchange=async()=>{const f=$('#pick').files[0];if(!f)return;try{start(JSON.parse(await f.text()));$('#loadbox').hidden=true}catch{$('#loadmsg').textContent="That file isn't a data.json export from the inbox."}};
+
+function start(d){
+  if(!d||!Array.isArray(d.posts))throw new Error('bad');
+  D=d;base=d.erBase==='views'?'views':'reach';
+  document.title=(d.campaign||'Campaign')+' results';
+  $('#cname').textContent=d.campaign||'Campaign results';
+  const g=new Date(d.generated);$('#updated').textContent=isNaN(g)?'Campaign results':'Updated '+g.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+  const used=new Set(d.posts.map(p=>p.checkpoint));
+  $('#cp').innerHTML='<option value="">All checkpoints</option>'+(d.checkpoints||[]).filter(c=>used.has(c.id)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  const hasB=d.posts.some(p=>p.type==='boosted'),hasO=d.posts.some(p=>p.type!=='boosted');
+  $('#tabs').hidden=!(hasB&&hasO);tab=hasO?'organic':'boosted';
+  for(const s of ['#s_cre','#s_posts'])$(s).hidden=false;
+  render();
+}
+
+function render(){
+  if(!D)return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===base));
+  const cp=$('#cp').value;
+  const ps=D.posts.filter(p=>(tab==='boosted')===(p.type==='boosted')&&(!cp||p.checkpoint===cp));
+  const ms=ps.map(p=>p.metrics||{});
+  const Rb=sum(ms,m=>eng(m)!=null?baseOf(m):null),Eb=sum(ms,m=>baseOf(m)!=null?eng(m):null);
+  $('#f_n').textContent=ps.length;$('#f_nl').textContent=(tab==='boosted'?'boosted ':'organic ')+(ps.length===1?'post':'posts');
+  $('#f_v').textContent=fmt(sum(ms,m=>num(m.views)));$('#f_r').textContent=fmt(sum(ms,m=>num(m.reach)));$('#f_e').textContent=fmt(sum(ms,eng));
+  $('#f_er').textContent=Eb!=null&&Rb?pc(Eb/Rb):'–';const W=sum(ms,m=>num(m.total_watch_s));$('#f_w').textContent=W!=null?dur(W):'–';
+  // creators
+  const by=new Map();for(const p of ps){if(!by.has(p.creator))by.set(p.creator,[]);by.get(p.creator).push(p)}
+  const bl=[...by].map(([h,arr])=>{const m=arr.map(p=>p.metrics||{});return{h,ps:[...new Set(arr.map(p=>p.platform))],n:arr.length,v:sum(m,x=>num(x.views)),b:sum(m,x=>eng(x)!=null?baseOf(x):null),eb:sum(m,x=>baseOf(x)!=null?eng(x):null)}}).sort((a,b)=>(b.v||0)-(a.v||0));
+  const mx=Math.max(1,...bl.map(b=>b.v||0));const at=D.handles!==false?'@':'';
+  $('#bars').innerHTML=bl.length?bl.map(b=>`<div class="bar"><span class="h">${b.ps.map(badge).join('')}${at}${esc(b.h)}</span><div class="t"><i style="width:${((b.v||0)/mx*100).toFixed(1)}%"></i></div><span class="n"><b>${fmt(b.v)}</b> views · ${b.eb!=null&&b.b?pc(b.eb/b.b):'–'} ER · ${b.n} post${b.n===1?'':'s'}</span></div>`).join(''):'<div class="empty">No posts here for this checkpoint yet.</div>';
+  // audience blend weighted by views
+  const groups=AUD.map(([name,re])=>{const acc=new Map();let n=0,w=0;
+    for(const p of ps){const c=(p.bars||[]).find(b=>re.test(nl(b.title)));if(!c)continue;const wt=num(p.metrics?.views)??num(p.metrics?.reach)??1;n++;w+=wt;
+      for(const x of c.items||[]){const v=num(x.pct);if(v==null)continue;acc.set(String(x.label),(acc.get(String(x.label))||0)+v*wt)}}
+    if(!n)return null;const its=[...acc].map(([label,v])=>({label,pct:v/w}));if(name!=='Age')its.sort((a,b)=>b.pct-a.pct);return{title:name,items:its.slice(0,10),n,w}}).filter(Boolean);
+  $('#s_aud').hidden=!groups.length;
+  if(groups.length){const k=ps.filter(p=>(p.bars||[]).length).length;$('#audnote').textContent=`Blended across ${k} post${k===1?'':'s'} with audience data, weighted by each post's views. Hover a bar for the estimated number of views.`;
+    $('#audgrid').innerHTML=groups.map(g=>barChart({title:g.title+(g.n<k?` (${g.n} of ${k} posts)`:''),items:g.items},g.w>g.n?Math.round(g.w):null,'views')).join('');wire($('#audgrid'))}
+  // posts
+  $('#empty').hidden=!!ps.length;
+  $('#rows').innerHTML=ps.map(p=>{const i=D.posts.indexOf(p),m=p.metrics||{},o=open.has(i);
+    return `<tr class="row" data-i="${i}" tabindex="0" aria-expanded="${o}"><td data-l="Creator">${badge(p.platform)}${p.type==='boosted'?'<span class="bst">Boosted</span>':''}<b>${at}${esc(p.creator)}</b></td><td data-l="Checkpoint">${esc(cpShort(p.checkpoint))}</td><td class="num" data-l="Views">${fmt(num(m.views))}</td><td class="num" data-l="Reach">${fmt(num(m.reach))}</td><td class="num" data-l="Interactions">${fmt(eng(m))}</td><td class="num" data-l="ER">${pc(er(m))}</td></tr>${o?`<tr class="det"><td colspan="6">${detail(p)}</td></tr>`:''}`}).join('');
+  wire($('#rows'));$('#rows').querySelectorAll('.lc').forEach(b=>drawLine(b,ps.find(p=>D.posts.indexOf(p)===+b.dataset.p).lines[+b.dataset.i]));
+}
+function detail(p){
+  const m=p.metrics||{},ap=new Set(p.approximate||[]);const ks=Object.keys(m).filter(k=>num(m[k])!=null);
+  const e=eng(m);
+  const tiles=[...ks.map(k=>`<div class="tile"><span>${esc(lab(p.platform,k))}${ap.has(k)?' ≈':''}</span><b>${esc(vfmt(num(m[k]),U[k]))}</b></div>`),`<div class="tile"><span>Total interactions</span><b>${fmt(e)}</b></div>`,`<div class="tile"><span>Engagement rate (of ${base})</span><b>${pc(er(m))}</b></div>`].join('');
+  const rb=num(m.reach)??num(m.views);const i=D.posts.indexOf(p);
+  const charts=[...(p.bars||[]).map(c=>barChart(c,rb,num(m.reach)!=null?'viewers':'views')),...(p.lines||[]).map((c,j)=>`<div class="ch lc" data-p="${i}" data-i="${j}"><h4>${esc(c.title)}</h4><svg role="img" aria-label="${esc(c.title)}"></svg><div class="cap tip">Hover or drag across the chart.</div><div class="approx">Traced from the screenshot: approximate.</div></div>`)].join('');
+  return `<p class="small" style="margin:0 0 12px">${esc([PF[p.platform]?.name,p.post_type,cpName(p.checkpoint),p.posted?'posted '+p.posted:''].filter(Boolean).join(' · '))}${href(p.url)?` · <a href="${esc(href(p.url))}" target="_blank" rel="noopener">Open post</a>`:''}</p><div class="tiles">${tiles}</div>${charts?`<div class="cgrid">${charts}</div>`:''}${ap.size?'<p class="approx">≈ rounded on the platform (for example 2.7M).</p>':''}`;
+}
+function barChart(c,b,bl){const its=(c.items||[]).filter(x=>num(x.pct)!=null);if(!its.length)return'';const mx=Math.max(...its.map(x=>+x.pct),1);
+  return `<div class="ch" data-base="${b??''}" data-bl="${esc(bl||'')}"><h4>${esc(c.title)}</h4>${its.map(x=>`<div class="hb" tabindex="0" data-l="${esc(x.label)}" data-p="${+x.pct}"><span>${esc(x.label)}</span><div class="t"><i style="width:${(x.pct/mx*100).toFixed(1)}%"></i></div><span class="v">${vfmt(+x.pct,'%')}</span></div>`).join('')}<div class="cap"></div></div>`}
+function wire(root){root.querySelectorAll('.hb').forEach(r=>{const show=()=>{const ch=r.closest('.ch'),b=num(ch.dataset.base),p=+r.dataset.p;ch.querySelector('.cap').textContent=r.dataset.l+': '+vfmt(p,'%')+(b?' ≈ '+fmt(b*p/100)+' '+ch.dataset.bl:'')};r.onmouseenter=show;r.onfocus=show;r.onclick=e=>{e.stopPropagation();show()}})}
+const tsec=s=>{const m=String(s||'').match(/(\d+):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
+const tdate=s=>{const d=new Date(String(s||'')+' 2000');return isNaN(d)?null:d};
+function xLabel(c,f){const a=tsec(c.x_start),b=tsec(c.x_end);if(a!=null&&b!=null){const s=Math.round(a+(b-a)*f);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}const da=tdate(c.x_start),db=tdate(c.x_end);if(da&&db)return new Date(da.getTime()+(db-da)*f).toLocaleDateString(undefined,{month:'short',day:'numeric'});return Math.round(f*100)+'% along'}
+function drawLine(box,c){if(!c)return;
+  const svg=box.querySelector('svg'),tip=box.querySelector('.tip');const W=svg.clientWidth||500,H=220,L=48,R=12,T=10,B=28,iw=W-L-R,ih=H-T-B;
+  const ser=(c.series||[]).map(s=>({name:s.name,pts:(s.pts||[]).map(p=>({x:Math.min(1,Math.max(0,+p.x)),y:+p.y})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).sort((a,b)=>a.x-b.x)}));
+  const ymax=num(c.y_max)||Math.max(1,...ser.flatMap(s=>s.pts.map(p=>p.y)));const u=c.y_unit==='percent'?'%':'n';const X=f=>L+f*iw,Y=v=>T+ih-(v/ymax)*ih;const cols=['var(--acc)','var(--mute)','var(--blue2)'];
+  let h=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${Y(ymax*f)}" y2="${Y(ymax*f)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(ymax*f)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(vfmt(ymax*f,u))}</text>`).join('');
+  h+=`<text x="${L}" y="${H-6}" font-size="12" fill="var(--mute)">${esc(c.x_start||'')}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(c.x_end||'')}</text>`;
+  ser.forEach((s,j)=>{if(s.pts.length)h+=`<polyline fill="none" stroke="${cols[j%3]}" stroke-width="3" stroke-linejoin="round" ${j?'stroke-dasharray="7 6"':''} points="${s.pts.map(p=>X(p.x).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}"/>`});
+  h+=`<line class="cx" y1="${T}" y2="${T+ih}" stroke="var(--ink)" visibility="hidden"/><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>`;svg.innerHTML=h;
+  const at=(pts,f)=>{if(!pts.length)return null;if(f<pts[0].x-.02)return null;for(let i=1;i<pts.length;i++)if(f<=pts[i].x){const a=pts[i-1],b=pts[i];return a.y+(b.y-a.y)*((f-a.x)/((b.x-a.x)||1))}return f>pts[pts.length-1].x+.02?null:pts[pts.length-1].y};
+  const move=e=>{const r=svg.getBoundingClientRect(),k=r.width/W;const f=Math.min(1,Math.max(0,(e.clientX-r.left-L*k)/(iw*k)));const cx=svg.querySelector('.cx');cx.setAttribute('x1',X(f));cx.setAttribute('x2',X(f));cx.setAttribute('visibility','visible');tip.textContent=xLabel(c,f)+': '+ser.map(s=>(s.name||'Value')+' ≈ '+vfmt(at(s.pts,f),u)).join(' · ')};
+  svg.onpointermove=move;svg.onpointerdown=e=>{e.stopPropagation();move(e)};
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;open.clear();render()}});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){base=b.dataset.b;render()}});
+$('#cp').onchange=()=>{open.clear();render()};
+const toggle=tr=>{const i=+tr.dataset.i;open.has(i)?open.delete(i):open.add(i);render()};
+$('#rows').addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(tr)toggle(tr)});
+$('#rows').addEventListener('keydown',e=>{const tr=e.target.closest('tr.row');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(tr)}});
+let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150)});
+load();
+}
+</script>
+</body>
+</html>
