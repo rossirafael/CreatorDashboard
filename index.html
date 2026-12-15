@@ -147,7 +147,9 @@ const LAB={views:'Views',reach:'Reach',likes:'Likes',comments:'Comments',shares:
 const PF={instagram:{name:'Instagram',cls:'ig',ab:'IG',lab:{reach:'Viewers',link_clicks:'Bio link clicks'}},tiktok:{name:'TikTok',cls:'tt',ab:'TT',lab:{views:'Video views',reach:'Reached audience',saves:'Favorites',follows:'New followers',profile_visits:'Profile views'}}};
 const lab=(p,k)=>PF[p]?.lab[k]||LAB[k]||k;
 const badge=p=>PF[p]?`<span class="pf ${PF[p].cls}" title="${PF[p].name}">${PF[p].ab}</span>`:'';
-const AUD=[['Followers vs non-followers',/(who viewed|follower)/],['Age',/\bage\b/],['Gender',/gender/],['Country',/(countr|location)/],['City',/cit(y|ies)/],['Sources of views',/(source|traffic)/]];
+const AUD=[['Followers vs non-followers',/(who viewed|follower)/],['Age',/\bage\b/],['Gender',/gender/],['Country',/(countr|location)/],['City',/cit(y|ies)/],['Instagram: sources of views',/(source|traffic)/,'instagram'],['TikTok: traffic sources',/(source|traffic)/,'tiktok']];
+const lkey=t=>String(t).replace(/[‐-―−]/g,'-').replace(/\s*-\s*/g,'-').replace(/\s+/g,' ').trim().toLowerCase();
+const ageN=t=>{const m=String(t).match(/\d+/);return m?+m[0]:1e9};
 const eng=m=>m?sum(['likes','comments','shares','saves','reposts'],k=>num(m[k])):null;
 
 let D=null,tab='organic',base='reach',open=new Set();
@@ -201,13 +203,13 @@ function render(){
   const mx=Math.max(1,...bl.map(b=>b.v||0));const at=D.handles!==false?'@':'';
   $('#bars').innerHTML=bl.length?bl.map(b=>`<div class="bar"><span class="h">${b.ps.map(badge).join('')}${at}${esc(b.h)}</span><div class="t"><i style="width:${((b.v||0)/mx*100).toFixed(1)}%"></i></div><span class="n"><b>${fmt(b.v)}</b> views · ${b.eb!=null&&b.b?pc(b.eb/b.b):'–'} ER · ${b.n} post${b.n===1?'':'s'}</span></div>`).join(''):'<div class="empty">No posts here for this checkpoint yet.</div>';
   // audience blend weighted by views
-  const groups=AUD.map(([name,re])=>{const acc=new Map();let n=0,w=0;
-    for(const p of ps){const c=(p.bars||[]).find(b=>re.test(nl(b.title)));if(!c)continue;const wt=num(p.metrics?.views)??num(p.metrics?.reach)??1;n++;w+=wt;
-      for(const x of c.items||[]){const v=num(x.pct);if(v==null)continue;acc.set(String(x.label),(acc.get(String(x.label))||0)+v*wt)}}
-    if(!n)return null;const its=[...acc].map(([label,v])=>({label,pct:v/w}));if(name!=='Age')its.sort((a,b)=>b.pct-a.pct);return{title:name,items:its.slice(0,10),n,w}}).filter(Boolean);
+  const groups=AUD.map(([name,re,pf])=>{const acc=new Map(),lab=new Map();let n=0,w=0;
+    for(const p of ps){if(pf&&p.platform!==pf)continue;const c=(p.bars||[]).find(b=>re.test(nl(b.title)));if(!c)continue;const wt=num(p.metrics?.views)??num(p.metrics?.reach)??1;n++;w+=wt;
+      for(const x of c.items||[]){const v=num(x.pct);if(v==null)continue;const k=lkey(x.label);if(!lab.has(k))lab.set(k,String(x.label).replace(/\s*[-‐-―−]\s*/g,'–').trim());acc.set(k,(acc.get(k)||0)+v*wt)}}
+    if(!n)return null;const its=[...acc].map(([k,v])=>({label:lab.get(k),pct:v/w}));if(name==='Age')its.sort((a,b)=>ageN(a.label)-ageN(b.label));else its.sort((a,b)=>b.pct-a.pct);return{title:name,items:its.slice(0,10),n,w,k:ps.filter(p=>(!pf||p.platform===pf)&&(p.bars||[]).length).length}}).filter(Boolean);
   $('#s_aud').hidden=!groups.length;
   if(groups.length){const k=ps.filter(p=>(p.bars||[]).length).length;$('#audnote').textContent=`Blended across ${k} post${k===1?'':'s'} with audience data, weighted by each post's views. Hover a bar for the estimated number of views.`;
-    $('#audgrid').innerHTML=groups.map(g=>barChart({title:g.title+(g.n<k?` (${g.n} of ${k} posts)`:''),items:g.items},g.w>g.n?Math.round(g.w):null,'views')).join('');wire($('#audgrid'))}
+    $('#audgrid').innerHTML=groups.map(g=>barChart({title:g.title+(g.n<g.k?` (${g.n} of ${g.k} posts)`:''),items:g.items},g.w>g.n?Math.round(g.w):null,'views')).join('');wire($('#audgrid'))}
   // posts
   $('#empty').hidden=!!ps.length;
   $('#rows').innerHTML=ps.map(p=>{const i=D.posts.indexOf(p),m=p.metrics||{},o=open.has(i);
