@@ -77,6 +77,9 @@ tr.det>td{background:var(--card);padding:18px}
 .tile{background:var(--bg);border-radius:12px;padding:10px 12px}
 .tile span{display:block;font-size:13px;font-weight:700}.tile b{display:block;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr.row{display:grid;padding-block:10px}.stack tr.row td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack tr.row td::before{float:inline-start;width:7.5em;margin-inline-start:-8em}.stack tr.row td[data-l]::before{content:attr(data-l)}.stack tr.row td.num{text-align:start}}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;color:inherit;font-weight:700;border-radius:4px}th button:hover{color:var(--ink)}th button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}th[aria-sort] button{color:var(--ink)}th .ar{font-size:11px;min-width:1em;text-align:center}
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}.msort{display:none;font-weight:700;font-size:14px}.msort select{margin-left:6px}
+@media(max-width:600px){.msort{display:block}}
 footer{border-top:1px solid var(--line)}
 .empty{padding:28px;border:2px dashed var(--line);border-radius:12px;color:var(--mute)}
 </style>
@@ -110,21 +113,18 @@ footer{border-top:1px solid var(--line)}
     </div>
   </section>
 
-  <section class="band" id="s_cre" hidden>
-    <div class="wrap"><h2>Views by creator</h2><div class="list" id="bars"></div></div>
+  <section class="band" id="s_posts" hidden>
+    <div class="wrap">
+      <div class="phead"><h2>Posts</h2><label class="msort">Sort by <select id="msort"></select></label></div>
+      <div class="scroll"><table class="stack"><thead><tr id="thr"></tr></thead><tbody id="rows"></tbody></table></div>
+      <div id="empty" class="empty" hidden>No posts here for this checkpoint yet.</div>
+    </div>
   </section>
 
   <section class="band" id="s_aud" hidden style="background:var(--card)">
     <div class="wrap"><h2>Who the campaign reached</h2><p class="small mute" id="audnote"></p><div class="cgrid" id="audgrid"></div></div>
   </section>
 
-  <section class="band" id="s_posts" hidden>
-    <div class="wrap">
-      <h2>Posts</h2>
-      <div class="scroll"><table class="stack"><thead><tr><th>Creator</th><th>Checkpoint</th><th class="num">Views</th><th class="num">Reach</th><th class="num">Interactions</th><th class="num">ER</th></tr></thead><tbody id="rows"></tbody></table></div>
-      <div id="empty" class="empty" hidden>No posts here for this checkpoint yet.</div>
-    </div>
-  </section>
 </main>
 
 <footer class="band"><div class="wrap small mute">Numbers come from each creator's own Instagram and TikTok insights, shared as screenshots and checked by the campaign team. Some figures are rounded on the platforms themselves (for example 2.7M). Line charts are traced from screenshots and are approximate.</div></footer>
@@ -152,7 +152,11 @@ const lkey=t=>String(t).replace(/[‐-―−]/g,'-').replace(/\s*-\s*/g,'-').rep
 const ageN=t=>{const m=String(t).match(/\d+/);return m?+m[0]:1e9};
 const eng=m=>m?sum(['likes','comments','shares','saves','reposts'],k=>num(m[k])):null;
 
-let D=null,tab='organic',base='reach',open=new Set();
+let D=null,tab='organic',base='reach',open=new Set(),sk='views',sd=-1;
+// sortable columns: key, header, value to sort by, text sort?
+const COLS=[['creator','Creator',p=>String(p.creator||'').toLowerCase(),1],['checkpoint','Checkpoint',p=>{const i=(D.checkpoints||[]).findIndex(c=>c.id===p.checkpoint);return i<0?999:i},1],['views','Views',p=>num(p.metrics?.views)],['reach','Reach',p=>num(p.metrics?.reach)],['eng','Interactions',p=>eng(p.metrics)],['er','ER',p=>er(p.metrics)]];
+const sortPs=ps=>{const c=COLS.find(x=>x[0]===sk)||COLS[2];return [...ps].sort((a,b)=>{const x=c[2](a),y=c[2](b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x<y?-1:x>y?1:0)*sd||((num(b.metrics?.views)||0)-(num(a.metrics?.views)||0))})};
+const setSort=k=>{if(sk===k)sd=-sd;else{sk=k;sd=COLS.find(x=>x[0]===k)[3]?1:-1}render()};
 const baseOf=m=>num(m?.[base]);
 const er=m=>{const e=eng(m),b=baseOf(m);return e!=null&&b?e/b:null};
 const cpName=id=>(D.checkpoints||[]).find(c=>c.id===id)?.name||id||'–';
@@ -182,7 +186,7 @@ function start(d){
   $('#cp').innerHTML='<option value="">All checkpoints</option>'+(d.checkpoints||[]).filter(c=>used.has(c.id)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   const hasB=d.posts.some(p=>p.type==='boosted'),hasO=d.posts.some(p=>p.type!=='boosted');
   $('#tabs').hidden=!(hasB&&hasO);tab=hasO?'organic':'boosted';
-  for(const s of ['#s_cre','#s_posts'])$(s).hidden=false;
+  $('#s_posts').hidden=false;
   render();
 }
 
@@ -197,11 +201,7 @@ function render(){
   $('#f_n').textContent=ps.length;$('#f_nl').textContent=(tab==='boosted'?'boosted ':'organic ')+(ps.length===1?'post':'posts');
   $('#f_v').textContent=fmt(sum(ms,m=>num(m.views)));$('#f_r').textContent=fmt(sum(ms,m=>num(m.reach)));$('#f_e').textContent=fmt(sum(ms,eng));
   $('#f_er').textContent=Eb!=null&&Rb?pc(Eb/Rb):'–';const W=sum(ms,m=>num(m.total_watch_s));$('#f_w').textContent=W!=null?dur(W):'–';
-  // creators
-  const by=new Map();for(const p of ps){if(!by.has(p.creator))by.set(p.creator,[]);by.get(p.creator).push(p)}
-  const bl=[...by].map(([h,arr])=>{const m=arr.map(p=>p.metrics||{});return{h,ps:[...new Set(arr.map(p=>p.platform))],n:arr.length,v:sum(m,x=>num(x.views)),b:sum(m,x=>eng(x)!=null?baseOf(x):null),eb:sum(m,x=>baseOf(x)!=null?eng(x):null)}}).sort((a,b)=>(b.v||0)-(a.v||0));
-  const mx=Math.max(1,...bl.map(b=>b.v||0));const at=D.handles!==false?'@':'';
-  $('#bars').innerHTML=bl.length?bl.map(b=>`<div class="bar"><span class="h">${b.ps.map(badge).join('')}${at}${esc(b.h)}</span><div class="t"><i style="width:${((b.v||0)/mx*100).toFixed(1)}%"></i></div><span class="n"><b>${fmt(b.v)}</b> views · ${b.eb!=null&&b.b?pc(b.eb/b.b):'–'} ER · ${b.n} post${b.n===1?'':'s'}</span></div>`).join(''):'<div class="empty">No posts here for this checkpoint yet.</div>';
+  const at=D.handles!==false?'@':'';
   // audience blend weighted by views
   const groups=AUD.map(([name,re,pf])=>{const acc=new Map(),lab=new Map();let n=0,w=0;
     for(const p of ps){if(pf&&p.platform!==pf)continue;const c=(p.bars||[]).find(b=>re.test(nl(b.title)));if(!c)continue;const wt=num(p.metrics?.views)??num(p.metrics?.reach)??1;n++;w+=wt;
@@ -212,7 +212,9 @@ function render(){
     $('#audgrid').innerHTML=groups.map(g=>barChart({title:g.title+(g.n<g.k?` (${g.n} of ${g.k} posts)`:''),items:g.items},g.w>g.n?Math.round(g.w):null,'views')).join('');wire($('#audgrid'))}
   // posts
   $('#empty').hidden=!!ps.length;
-  $('#rows').innerHTML=ps.map(p=>{const i=D.posts.indexOf(p),m=p.metrics||{},o=open.has(i);
+  $('#thr').innerHTML=COLS.map(([k,h,,t])=>`<th${t?'':' class="num"'}${k===sk?` aria-sort="${sd>0?'ascending':'descending'}"`:''}><button type="button" data-k="${k}">${t?h:''}<span class="ar" aria-hidden="true">${k===sk?(sd>0?'▲':'▼'):''}</span>${t?'':h}</button></th>`).join('');
+  $('#msort').innerHTML=COLS.flatMap(([k,h,,t])=>[[k,-1,h+(t?' (Z–A)':' (high to low)')],[k,1,h+(t?' (A–Z)':' (low to high)')]]).map(([k,d,l])=>`<option value="${k}|${d}"${k===sk&&d===sd?' selected':''}>${l}</option>`).join('');
+  $('#rows').innerHTML=sortPs(ps).map(p=>{const i=D.posts.indexOf(p),m=p.metrics||{},o=open.has(i);
     return `<tr class="row" data-i="${i}" tabindex="0" aria-expanded="${o}"><td data-l="Creator">${badge(p.platform)}${p.type==='boosted'?'<span class="bst">Boosted</span>':''}<b>${at}${esc(p.creator)}</b></td><td data-l="Checkpoint">${esc(cpShort(p.checkpoint))}</td><td class="num" data-l="Views">${fmt(num(m.views))}</td><td class="num" data-l="Reach">${fmt(num(m.reach))}</td><td class="num" data-l="Interactions">${fmt(eng(m))}</td><td class="num" data-l="ER">${pc(er(m))}</td></tr>${o?`<tr class="det"><td colspan="6">${detail(p)}</td></tr>`:''}`}).join('');
   wire($('#rows'));$('#rows').querySelectorAll('.lc').forEach(b=>drawLine(b,ps.find(p=>D.posts.indexOf(p)===+b.dataset.p).lines[+b.dataset.i]));
 }
@@ -245,6 +247,8 @@ function drawLine(box,c){if(!c)return;
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;open.clear();render()}});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){base=b.dataset.b;render()}});
 $('#cp').onchange=()=>{open.clear();render()};
+$('#thr').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)setSort(b.dataset.k)});
+$('#msort').onchange=()=>{const [k,d]=$('#msort').value.split('|');sk=k;sd=+d;render()};
 const toggle=tr=>{const i=+tr.dataset.i;open.has(i)?open.delete(i):open.add(i);render()};
 $('#rows').addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(tr)toggle(tr)});
 $('#rows').addEventListener('keydown',e=>{const tr=e.target.closest('tr.row');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(tr)}});
