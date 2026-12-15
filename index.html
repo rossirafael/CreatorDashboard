@@ -70,8 +70,8 @@ th{text-align:start;font-size:13px;font-weight:700;color:var(--mute);padding:8px
 td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:end;font-variant-numeric:tabular-nums}
 tr.row{cursor:pointer}tr.row:hover{background:var(--card)}
-tr.row td:first-child::before{content:"▸";display:inline-block;width:1.1em;color:var(--mute)}
-tr.row[aria-expanded=true] td:first-child::before{content:"▾"}
+tr.row td:first-child::before{content:"\25B8";display:inline-block;width:1.1em;color:var(--mute)}
+tr.row[aria-expanded=true] td:first-child::before{content:"\25BE"}
 tr.det>td{background:var(--card);padding:18px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:18px}
 .tile{background:var(--bg);border-radius:12px;padding:10px 12px}
@@ -91,12 +91,12 @@ footer{border-top:1px solid var(--line)}
       <div><label for="cp">Checkpoint</label><select id="cp"></select></div>
     </div>
     <div class="figs">
-      <div class="fig"><b id="f_n">–</b><span id="f_nl">posts</span></div>
-      <div class="fig"><b id="f_v">–</b><span>views</span></div>
-      <div class="fig"><b id="f_r">–</b><span>reach</span></div>
-      <div class="fig"><b id="f_e">–</b><span>total interactions</span></div>
-      <div class="fig"><b id="f_er">–</b><div class="erw"><span>engagement rate</span><div class="seg" role="group" aria-label="Engagement rate based on"><button type="button" data-b="views" title="Engagement rate of views">views</button><button type="button" data-b="reach" title="Engagement rate of reach">reach</button></div></div></div>
-      <div class="fig"><b id="f_w">–</b><span>total watch time</span></div>
+      <div class="fig"><b id="f_n">&#x2013;</b><span id="f_nl">posts</span></div>
+      <div class="fig"><b id="f_v">&#x2013;</b><span>views</span></div>
+      <div class="fig"><b id="f_r">&#x2013;</b><span>reach</span></div>
+      <div class="fig"><b id="f_e">&#x2013;</b><span>total interactions</span></div>
+      <div class="fig"><b id="f_er">&#x2013;</b><div class="erw"><span>engagement rate</span><div class="seg" role="group" aria-label="Engagement rate based on"><button type="button" data-b="views" title="Engagement rate of views">views</button><button type="button" data-b="reach" title="Engagement rate of reach">reach</button></div></div></div>
+      <div class="fig"><b id="f_w">&#x2013;</b><span>total watch time</span></div>
     </div>
   </div>
 </header>
@@ -104,9 +104,9 @@ footer{border-top:1px solid var(--line)}
 <main>
   <section class="band" id="loadbox" hidden>
     <div class="wrap">
-      <h2>No data loaded</h2>
+      <h2>Nothing to show yet</h2>
       <p id="loadmsg" class="mute"></p>
-      <p><label for="pick" style="font-weight:700">Open a data.json file:</label> <input type="file" id="pick" accept="application/json,.json"></p>
+      <p hidden id="pickp"><label for="pick" style="font-weight:700">Open a campaign file:</label> <input type="file" id="pick" accept="application/json,.json"></p>
     </div>
   </section>
 
@@ -156,9 +156,17 @@ const er=m=>{const e=eng(m),b=baseOf(m);return e!=null&&b?e/b:null};
 const cpName=id=>(D.checkpoints||[]).find(c=>c.id===id)?.name||id||'–';
 const cpShort=id=>(D.checkpoints||[]).find(c=>c.id===id)?.short||id||'–';
 
+// each campaign lives in its own file: #hard-cover loads hard-cover.json
+const slug=decodeURIComponent(location.hash.slice(1)).toLowerCase().replace(/[^a-z0-9-]/g,'');
+window.addEventListener('hashchange',()=>location.reload());
+const slugify=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48);
+const getJSON=async f=>{const r=await fetch(f,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
 async function load(){
-  try{const r=await fetch('data.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);start(await r.json())}
-  catch(e){$('#loadbox').hidden=false;$('#loadmsg').textContent=location.protocol==='file:'?'Opened straight from your computer, the page can\'t load data.json by itself. Pick the file below, or view it on its hosted address.':'There is no data.json next to this page yet. Download it from the creator report inbox and upload it beside index.html.'}
+  try{
+    if(!slug){const d=await getJSON('data.json');const to=typeof d?.redirect==='string'?d.redirect:slugify(d?.campaign);if(/^[a-z0-9-]+$/.test(to||'')){location.hash=to;return}start(d);return}
+    let d;try{d=await getJSON(slug+'.json')}catch(e){const old=await getJSON('data.json');if(slugify(old?.campaign)!==slug)throw e;d=old}
+    start(d)}
+  catch(e){$('#loadbox').hidden=false;$('#pickp').hidden=location.protocol!=='file:';$('#loadmsg').textContent=location.protocol==='file:'?'Opened straight from your computer, the page can\'t load the campaign file by itself. Pick the file below, or view it on its hosted address.':slug?`There's no published campaign at this link yet.`:'Open the campaign link you were given. It ends in #campaign-name.'}
 }
 $('#pick').onchange=async()=>{const f=$('#pick').files[0];if(!f)return;try{start(JSON.parse(await f.text()));$('#loadbox').hidden=true}catch{$('#loadmsg').textContent="That file isn't a data.json export from the inbox."}};
 
