@@ -80,6 +80,8 @@ tr.det>td{background:var(--card);padding:18px}
 th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;color:inherit;font-weight:700;border-radius:4px}th button:hover{color:var(--ink)}th button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}th[aria-sort] button{color:var(--ink)}th .ar{font-size:11px;min-width:1em;text-align:center}
 .phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}.msort{display:none;font-weight:700;font-size:14px}.msort select{margin-left:6px}
 @media(max-width:600px){.msort{display:block}}
+.xlw{margin-left:auto;display:flex;gap:10px;align-items:center}.xlw button{background:var(--ink);color:var(--bg)}.xlw button:disabled{opacity:.6;cursor:progress}
+@media(max-width:600px){.xlw{margin-left:0}}
 footer{border-top:1px solid var(--line)}
 .empty{padding:28px;border:2px dashed var(--line);border-radius:12px;color:var(--mute)}
 </style>
@@ -92,6 +94,7 @@ footer{border-top:1px solid var(--line)}
     <div class="ctrl">
       <div class="tabs" id="tabs" role="group" aria-label="Post type"><button type="button" data-t="organic" aria-pressed="true">Organic</button><button type="button" data-t="boosted" aria-pressed="false">Boosted</button></div>
       <div><label for="cp">Checkpoint</label><select id="cp"></select></div>
+      <div class="xlw"><button type="button" id="xl" hidden>Download Excel</button><span class="small" id="xlmsg" role="status"></span></div>
     </div>
     <div class="figs">
       <div class="fig"><b id="f_n">&#x2013;</b><span id="f_nl">posts</span></div>
@@ -186,7 +189,7 @@ function start(d){
   $('#cp').innerHTML='<option value="">All checkpoints</option>'+(d.checkpoints||[]).filter(c=>used.has(c.id)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   const hasB=d.posts.some(p=>p.type==='boosted'),hasO=d.posts.some(p=>p.type!=='boosted');
   $('#tabs').hidden=!(hasB&&hasO);tab=hasO?'organic':'boosted';
-  $('#s_posts').hidden=false;
+  $('#s_posts').hidden=false;$('#xl').hidden=false;
   render();
 }
 
@@ -246,6 +249,116 @@ function drawLine(box,c){if(!c)return;
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;open.clear();render()}});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){base=b.dataset.b;render()}});
+
+// ---------- Excel export: every number in the published file, split by checkpoint, organic/boosted, platform and creator
+const XLK=['views','reach','likes','comments','shares','saves','reposts','profile_visits','follows','link_clicks','replies','total_watch_s','avg_watch_s','avg_watch_pct','full_watch_pct','skip_rate','dropoff_s','video_s','like_rate','share_rate','save_rate','repost_rate'];
+const XLH={...LAB,saves:'Saves / Favorites',follows:'Follows / New followers',profile_visits:'Profile visits',link_clicks:'Link taps'};
+const ADD=new Set(['views','reach','likes','comments','shares','saves','reposts','profile_visits','follows','link_clicks','replies','total_watch_s']);
+const xfmt=k=>U[k]==='%'?'0.0%':U[k]==='s'?(k==='total_watch_s'?'[h]:mm:ss':'[m]:ss'):'#,##0';
+const xval=(k,v)=>v==null?null:U[k]==='%'?v/100:U[k]==='s'?v/86400:v;
+const loadXL=()=>window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('load'));document.head.appendChild(sc)});
+const TYPES=[['organic','Organic'],['boosted','Boosted (paid)']];
+const PLATS=[['instagram','Instagram'],['tiktok','TikTok'],['','Other / unknown']];
+const sheetName=(t,used)=>{let n=String(t).replace(/[\[\]:*?\/\\]/g,' ').slice(0,28).trim()||'Sheet';let x=n,i=2;while(used.has(x.toLowerCase()))x=n+' '+i++;used.add(x.toLowerCase());return x};
+async function exportXL(){
+  const b=$('#xl'),msg=$('#xlmsg');b.disabled=true;msg.textContent='Preparing…';
+  try{await loadXL()}catch{b.disabled=false;msg.textContent="Couldn't load the Excel builder. Check your connection and try again.";return}
+  try{
+  const P=D.posts,wb=new ExcelJS.Workbook();wb.creator='Creator report';wb.created=new Date();
+  const used=new Set(),name=D.campaign||'Campaign';
+  const cpList=[...(D.checkpoints||[]).filter(c=>P.some(p=>p.checkpoint===c.id)),...[...new Set(P.map(p=>p.checkpoint))].filter(id=>!(D.checkpoints||[]).some(c=>c.id===id)).map(id=>({id,name:id||'No checkpoint'}))];
+  const cpIx=id=>cpList.findIndex(c=>c.id===id);
+  const platOf=p=>PF[p.platform]?p.platform:'';
+  const keysFor=ps=>XLK.filter(k=>ps.some(p=>num(p.metrics?.[k])!=null));
+  const INK='FF121418',PLAT='FFEBEBEB',BLUE='FF004E98',ORANGE='FFFF6700';
+  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const head=row=>{row.font={bold:true};row.eachCell(c=>{c.fill=fill(PLAT);c.border={bottom:{style:'thin',color:{argb:INK}}};c.alignment={vertical:'middle',wrapText:true}});row.height=30};
+  const at=D.handles!==false?'@':'';
+  const ord=(a,b)=>cpIx(a.checkpoint)-cpIx(b.checkpoint)||(a.type==='boosted')-(b.type==='boosted')||PLATS.findIndex(x=>x[0]===platOf(a))-PLATS.findIndex(x=>x[0]===platOf(b))||(num(b.metrics?.views)||0)-(num(a.metrics?.views)||0);
+  const tot=ps=>{const ms=ps.map(p=>p.metrics||{});const e=sum(ms,eng);const ev=sum(ms,m=>num(m.views)!=null?eng(m):null),v=sum(ms,m=>eng(m)!=null?num(m.views):null),er_=sum(ms,m=>num(m.reach)!=null?eng(m):null),r=sum(ms,m=>eng(m)!=null?num(m.reach):null);
+    return{n:ps.length,views:sum(ms,m=>num(m.views)),reach:sum(ms,m=>num(m.reach)),eng:e,erv:ev!=null&&v?ev/v:null,err:er_!=null&&r?er_/r:null,watch:sum(ms,m=>num(m.total_watch_s))}};
+  const erv=m=>{const e=eng(m),v=num(m?.views);return e!=null&&v?e/v:null},err=m=>{const e=eng(m),r=num(m?.reach);return e!=null&&r?e/r:null};
+
+  // 1. Summary
+  const S=wb.addWorksheet(sheetName('Summary',used),{views:[{state:'frozen',ySplit:4}]});
+  S.getCell('A1').value=name+' \xb7 campaign results';S.getCell('A1').font={bold:true,size:16};
+  S.getCell('A2').value=`Published ${new Date(D.generated).toLocaleString()} \xb7 engagement rate = (likes + comments + shares + saves + reposts) \xf7 views or reach`;S.getCell('A2').font={color:{argb:'FF5B6068'}};
+  const sh=S.getRow(4);sh.values=['Checkpoint','Type','Platform','Posts','Views','Reach','Total interactions','ER (of views)','ER (of reach)','Total watch time'];head(sh);
+  let r=5;
+  for(const c of cpList)for(const [t,tl] of TYPES){const ps=P.filter(p=>p.checkpoint===c.id&&(p.type==='boosted')===(t==='boosted'));if(!ps.length)continue;
+    const rows=PLATS.map(([pf,pl])=>[pl,ps.filter(p=>platOf(p)===pf)]).filter(x=>x[1].length);
+    for(const [pl,pp] of [...rows,...(rows.length>1?[['All platforms',ps]]:[])]){const T=tot(pp);const row=S.getRow(r++);
+      row.values=[c.name,tl,pl,T.n,T.views,T.reach,T.eng,T.erv,T.err,T.watch!=null?T.watch/86400:null];
+      if(pl==='All platforms'){row.font={bold:true};row.eachCell(x=>x.border={top:{style:'thin',color:{argb:'FFC0C0C0'}}})}
+      if(t==='boosted')row.getCell(2).font={bold:true,color:{argb:BLUE}}}
+    r++}
+  [5,6,7].forEach(i=>S.getColumn(i).numFmt='#,##0');S.getColumn(4).numFmt='0';[8,9].forEach(i=>S.getColumn(i).numFmt='0.0%');S.getColumn(10).numFmt='[h]:mm:ss';
+  S.columns.forEach((col,i)=>col.width=[16,16,16,8,12,12,14,12,12,14][i]);
+
+  // 2. One sheet per checkpoint: organic then boosted, each split by platform, one row per creator, with platform totals
+  for(const c of cpList){const ps=P.filter(p=>p.checkpoint===c.id);const W=wb.addWorksheet(sheetName(c.name,used));
+    W.getCell('A1').value=`${name} \xb7 ${c.name}`;W.getCell('A1').font={bold:true,size:16};let r=3,widest=2;
+    for(const [t,tl] of TYPES){const pt=ps.filter(p=>(p.type==='boosted')===(t==='boosted'));if(!pt.length)continue;
+      const band=W.getRow(r++);band.getCell(1).value=tl.toUpperCase();band.font={bold:true,size:13,color:{argb:'FFFFFFFF'}};
+      for(let i=1;i<=12;i++)band.getCell(i).fill=fill(t==='boosted'?BLUE:INK);r++;
+      for(const [pf,pl] of PLATS){const pp=pt.filter(p=>platOf(p)===pf).sort(ord);if(!pp.length)continue;
+        const ks=keysFor(pp);const cols=['Creator','Posted',...ks.map(k=>lab(pf,k)===k?XLH[k]||k:lab(pf,k)),'Total interactions','ER (of views)','ER (of reach)'];widest=Math.max(widest,cols.length);
+        const ph=W.getRow(r++);ph.getCell(1).value=pl;ph.getCell(1).font={bold:true,size:12,color:{argb:pf==='tiktok'?INK:'FF3A6EA5'}};
+        const hr=W.getRow(r++);hr.values=cols;head(hr);const first=r;
+        for(const p of pp){const m=p.metrics||{},ap=new Set(p.approximate||[]);const row=W.getRow(r++);
+          row.values=[at+p.creator,p.posted||'',...ks.map(k=>xval(k,num(m[k]))),eng(m),erv(m),err(m)];
+          ks.forEach((k,i)=>{const cell=row.getCell(3+i);cell.numFmt=xfmt(k);if(ap.has(k)){cell.font={italic:true};cell.note='Rounded on the platform (for example 2.7M)'}});
+          row.getCell(3+ks.length).numFmt='#,##0';row.getCell(4+ks.length).numFmt='0.0%';row.getCell(5+ks.length).numFmt='0.0%';
+          if(href(p.url)){row.getCell(1).value={text:at+p.creator,hyperlink:href(p.url)};row.getCell(1).font={color:{argb:'FF004E98'},underline:true}}}
+        if(pp.length>1){const T=tot(pp);const row=W.getRow(r++);row.getCell(1).value='Total '+pl;
+          ks.forEach((k,i)=>{if(!ADD.has(k))return;const v=sum(pp.map(p=>p.metrics||{}),m=>num(m[k]));const cell=row.getCell(3+i);cell.value=xval(k,v);cell.numFmt=xfmt(k)});
+          row.getCell(3+ks.length).value=T.eng;row.getCell(3+ks.length).numFmt='#,##0';row.getCell(4+ks.length).value=T.erv;row.getCell(4+ks.length).numFmt='0.0%';row.getCell(5+ks.length).value=T.err;row.getCell(5+ks.length).numFmt='0.0%';
+          row.font={bold:true};row.eachCell({includeEmpty:true},x=>x.border={top:{style:'thin',color:{argb:INK}}})}
+        r++}
+      r++}
+    W.getColumn(1).width=24;W.getColumn(2).width=12;for(let i=3;i<=widest;i++)W.getColumn(i).width=14}
+
+  // 3. All posts: one flat table for filtering and pivots
+  const ks=keysFor(P),A=wb.addWorksheet(sheetName('All posts',used),{views:[{state:'frozen',xSplit:4,ySplit:1}]});
+  const ah=A.getRow(1);ah.values=['Checkpoint','Type','Platform','Creator','Post type','Posted','Post link',...ks.map(k=>XLH[k]||k),'Total interactions','ER (of views)','ER (of reach)'];head(ah);
+  [...P].sort(ord).forEach((p,i)=>{const m=p.metrics||{},ap=new Set(p.approximate||[]);const row=A.getRow(2+i);
+    row.values=[cpName(p.checkpoint),p.type==='boosted'?'Boosted':'Organic',PF[p.platform]?.name||'',at+p.creator,p.post_type||'',p.posted||'',href(p.url)?{text:'Open',hyperlink:href(p.url)}:'',...ks.map(k=>xval(k,num(m[k]))),eng(m),erv(m),err(m)];
+    ks.forEach((k,j)=>{const cell=row.getCell(8+j);cell.numFmt=xfmt(k);if(ap.has(k)){cell.font={italic:true};cell.note='Rounded on the platform'}});
+    row.getCell(8+ks.length).numFmt='#,##0';row.getCell(9+ks.length).numFmt='0.0%';row.getCell(10+ks.length).numFmt='0.0%'});
+  A.autoFilter={from:{row:1,column:1},to:{row:1,column:10+ks.length}};
+  A.columns.forEach((col,i)=>col.width=i<4?[14,12,12,22][i]:i<7?12:14);
+
+  // 4. Audience: every percentage from the breakdown charts, one row per group
+  const AU=wb.addWorksheet(sheetName('Audience',used),{views:[{state:'frozen',ySplit:1}]});
+  const uh=AU.getRow(1);uh.values=['Checkpoint','Type','Platform','Creator','Chart','Group','Share'];head(uh);let ur=2;
+  for(const p of [...P].sort(ord))for(const bc of p.bars||[])for(const it of bc.items||[]){const v=num(it.pct);if(v==null)continue;
+    const row=AU.getRow(ur++);row.values=[cpName(p.checkpoint),p.type==='boosted'?'Boosted':'Organic',PF[p.platform]?.name||'',at+p.creator,bc.title,String(it.label),v/100];row.getCell(7).numFmt='0.0%'}
+  if(ur>2)AU.autoFilter={from:{row:1,column:1},to:{row:1,column:7}};else AU.getCell('A2').value='No audience breakdowns were published.';
+  AU.columns.forEach((col,i)=>col.width=[14,12,12,22,32,24,10][i]);
+
+  // 5. Notes
+  const N=wb.addWorksheet(sheetName('Notes',used));N.getColumn(1).width=110;
+  ['How to read this file','',
+   'Summary: totals for each checkpoint, organic and boosted kept apart, split by platform. "All platforms" adds them up.',
+   'One sheet per checkpoint: organic first, then boosted (paid); inside each, Instagram and TikTok in their own tables, one row per creator post. Creator names link to the post when the link was published.',
+   'All posts: every post and every number in one table, with filters on the header row. Use it for your own pivots and charts.',
+   'Audience: every percentage from the audience and source breakdowns, per post.',
+   '',
+   'Engagement rate = (likes + comments + shares + saves + reposts) \xf7 views, or \xf7 reach.',
+   'Platform names: Instagram "Viewers" and TikTok "Reached audience" are both in Reach; TikTok "Favorites" are in Saves.',
+   'Watch times are Excel durations (hours:minutes:seconds), so they add up and sort correctly.',
+   'Italic numbers were rounded on the platform itself (for example 2.7M). Totals are only given for numbers that can be added; averages and rates are not summed.',
+   'Line charts traced from screenshots are approximate and are not included.',
+   `Source: ${name}, published ${new Date(D.generated).toLocaleString()}. Numbers come from the creators' own insights, checked by the campaign team.`
+  ].forEach((t,i)=>{const c=N.getCell(1+i,1);c.value=t;c.alignment={wrapText:true};if(!i)c.font={bold:true,size:14}});
+
+  const buf=await wb.xlsx.writeBuffer();const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a=document.createElement('a');a.href=url;a.download=(slug||slugify(name)||'campaign')+'-results.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  msg.textContent='';
+  }catch(e){console.error(e);msg.textContent="Couldn't build the file."}
+  b.disabled=false;
+}
+$('#xl').onclick=exportXL;
 $('#cp').onchange=()=>{open.clear();render()};
 $('#thr').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)setSort(b.dataset.k)});
 $('#msort').onchange=()=>{const [k,d]=$('#msort').value.split('|');sk=k;sd=+d;render()};
